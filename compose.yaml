@@ -1,0 +1,23 @@
+# Dev server for the Fintrix frontend. Node is not needed on the host:
+#   docker compose up -d          -> http://localhost:5173
+#   docker compose logs -f web
+#   docker compose run --rm web npm install <package>
+#
+# Vite proxies /api to the Laravel backend (2_nov_backend, nginx on port 8082),
+# so the browser only ever talks to localhost:5173 and CORS never comes up.
+services:
+  web:
+    image: node:22-alpine
+    container_name: fintrix_web
+    working_dir: /app
+    # Run as your WSL user so node_modules and package-lock.json are not owned by root
+    user: "${UID:-1000}:${GID:-1000}"
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    volumes:
+      - .:/app
+    environment:
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://host.docker.internal:8082}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
